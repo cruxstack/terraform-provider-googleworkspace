@@ -1,0 +1,10 @@
+# local dev override so terraform/opentofu uses the freshly built provider
+# binary in this directory instead of downloading from a registry. usage:
+#   sed "s#DEV_OVERRIDE_DIR#$PWD#" dev.tfrc > /tmp/googleworkspace-dev.tfrc
+#   export TF_CLI_CONFIG_FILE=/tmp/googleworkspace-dev.tfrc
+provider_installation {
+  dev_overrides {
+    "cruxstack/googleworkspace" = "DEV_OVERRIDE_DIR"
+  }
+  direct {}
+}

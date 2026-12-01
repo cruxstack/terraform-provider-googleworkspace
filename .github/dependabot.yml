@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      terraform-plugin:
+        patterns: ["github.com/hashicorp/terraform-plugin-*"]
+      google:
+        patterns: ["google.golang.org/*", "golang.org/x/*", "cloud.google.com/*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

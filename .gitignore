@@ -1,0 +1,15 @@
+# built provider binary
+terraform-provider-googleworkspace
+terraform-provider-googleworkspace_v*
+
+# goreleaser output
+dist/
+
+# editor / os
+.DS_Store
+
+# example state
+examples/**/.terraform
+examples/**/.terraform.lock.hcl
+examples/**/terraform.tfstate
+examples/**/terraform.tfstate.backup
