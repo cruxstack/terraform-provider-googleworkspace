@@ -1,0 +1,1 @@
+terraform import googleworkspace_domain_alias.example example.org
