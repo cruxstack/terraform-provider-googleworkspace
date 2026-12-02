@@ -8,6 +8,12 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Fixed
+
+- `googleworkspace_group_settings`: the read-only
+  `custom_roles_enabled_for_settings_to_be_merged` keeps its value in plans
+  instead of showing `(known after apply)` on every update.
+
 ## [0.1.0] - 2026-12-02
 
 ### Added

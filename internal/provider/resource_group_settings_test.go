@@ -103,6 +103,7 @@ resource "googleworkspace_group_settings" "test" {
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(gsAddr, plancheck.ResourceActionUpdate),
 					plancheck.ExpectKnownValue(gsAddr, tfjsonpath.New("reply_to"), knownvalue.StringExact("REPLY_TO_LIST")),
+					plancheck.ExpectKnownValue(gsAddr, tfjsonpath.New("custom_roles_enabled_for_settings_to_be_merged"), knownvalue.Bool(false)),
 				}},
 			},
 		},

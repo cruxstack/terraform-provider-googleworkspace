@@ -104,6 +104,7 @@ func (r *groupSettingsResource) Schema(ctx context.Context, _ resource.SchemaReq
 		"custom_roles_enabled_for_settings_to_be_merged": schema.BoolAttribute{
 			Computed:            true,
 			MarkdownDescription: "Read-only: whether the group has custom roles for settings Google is merging.",
+			PlanModifiers:       []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 		},
 	}
 	for _, s := range groupSettings {
