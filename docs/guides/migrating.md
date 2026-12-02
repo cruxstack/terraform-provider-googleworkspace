@@ -42,8 +42,8 @@ resources it supports, configuration switches by changing `source`, and state mo
 The state loads at schema version 0, the version every predecessor uses. Attributes this provider dropped, such as
 `etag`, are discarded, and lists that became sets load unchanged.
 
-Resource types this provider doesn't have yet (users, group members, Chrome policy, Gmail send-as aliases, dynamic
-groups) must stay on the old provider. Move only the supported types, or wait for later releases.
+Resource types this provider doesn't have yet (users, Chrome policy, Gmail send-as aliases, dynamic groups) must stay
+on the old provider. Move only the supported types, or wait for later releases.
 
 For a partial move, use `removed` and `import` blocks instead. Always write `lifecycle { destroy = false }` in the
 `removed` block: without it Terraform destroys the object, while OpenTofu only forgets it.
@@ -65,4 +65,8 @@ For a partial move, use `removed` and `import` blocks instead. Always write `lif
 | `googleworkspace_schema` | Fields are matched by name and nothing in `fields` replaces the schema. Changing a field's type, or making it single-valued again, fails at plan time. | Nothing. |
 | `googleworkspace_group` | `aliases` is a set; omitting it leaves aliases alone. `security_group` has no default: leave it out to never call Cloud Identity. Import takes an email, alias or ID. | Replace `aliases[0]` with `one(...)` or `sort(...)`. |
 | `googleworkspace_group_settings` | No defaults: omitted settings keep Google's values. `name` and `description` are removed. Enum values must be upper case. Import takes an email, alias or group ID. | Set every value you want enforced. Use the group's `name` and `description`. |
+| `googleworkspace_group_member` | `group_id` takes the group's email as well as its ID. `type` is read-only: Google works it out from the address. `etag` is removed. Import takes `<group>/<member>` as well as `groups/<id>/members/<id>`. | Remove `type`. |
+| `googleworkspace_group_members` | Each `members` block has only `email` (lowercase), `role` (omit for `MEMBER`) and `delivery_settings`; `type`, `status` and `id` are gone. `delivery_settings` isn't checked for drift. | Remove those attributes. The first plan after the move shows the member list once, as `MEMBER` roles and default delivery settings drop out of state; applying changes nothing at Google. |
+| `googleworkspace_role` | `etag` is removed. Privileges are checked at plan time; changing a system role fails at plan time. Import takes the role name as well as its ID. | Nothing. |
+| `googleworkspace_role_assignment` | `assigned_to` also takes a user's or group's email. `scope_type` is optional (Google's default is `CUSTOMER`) and validated in upper case. `org_unit_id` works with or without the `id:` prefix. `condition` and `assignee_id` are new. | Nothing. |
 | Data sources | A lookup that finds nothing is an error. | Nothing, unless configuration relied on null results. |

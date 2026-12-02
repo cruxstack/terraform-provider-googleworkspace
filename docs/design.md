@@ -653,8 +653,10 @@ extras that let `tokeninfo` report the admin's address in error messages.
 
 ### 4.10 After v0.1
 
-These are designed now so v0.1 doesn't paint them into a corner. They are
-implemented after v0.1 if time allows.
+These are designed now so v0.1 doesn't paint them into a corner. Roles, role
+assignments and group membership are implemented for the release after v0.1;
+Chrome policy is designed only. Where the implementation differs from the
+first design, the text below says so.
 
 #### 4.10.1 `googleworkspace_role`
 
@@ -677,14 +679,19 @@ implemented after v0.1 if time allows.
 
 - **No update API,** so every input is RequiresReplace.
 - **Attributes:**
-  - `role_id`: accepts an ID or a role name
+  - `role_id`: the numeric role ID (names aren't accepted: a name can't be
+    stored in a RequiresReplace attribute without a lookup on every plan; the
+    `googleworkspace_roles` data source maps names to IDs)
   - `assigned_to`: accepts a user, group or service-account email, or a
     unique ID; an email is resolved to the ID
   - `scope_type`: Optional+Computed; Google default `CUSTOMER`
   - `org_unit_id`: path or ID, sent without the `id:` prefix; required for
     `ORG_UNIT`, which is checked at plan time
   - `condition`: Optional
-  - `assignee_type`, `id`: Computed
+  - `assignee_id`, `assignee_type`, `id`: Computed
+- **Equivalent forms:** an email and the ID it resolves to, or an org unit ID
+  with and without its prefix, are not replacements. ModifyPlan resolves the
+  email at plan time and compares it with the stored `assignee_id`.
 - **Normalisation:** the existing provider's lower-case `scope_type`
   replacement loop disappears with exact enum validation.
 - **Import:** the assignment ID.
@@ -694,19 +701,32 @@ implemented after v0.1 if time allows.
 Two resources, mirroring the existing ones but fixing their bugs:
 
 - **`googleworkspace_group_member`:** additive, one member.
-  - `group`: email or ID
+  - `group_id`: email or ID (the existing providers' name, which required the
+    ID)
   - `email`: Email type
   - `role` and `delivery_settings`: Optional+Computed
-  - `type`, `member_id`: Computed
-  - Import as `<group>/<member email>`.
-- **`googleworkspace_group_members`:** authoritative, a set keyed by email.
+  - `type`, `status`, `member_id`: Computed (Google works out `type` from the
+    address and ignores a configured one)
+  - Import as `<group>/<member>` or the existing `groups/<group ID>/members/<member ID>`.
+- **`googleworkspace_group_members`:** authoritative, a set of `members`
+  blocks keyed by email. Each block has `email` (lowercase), `role` (omit for
+  `MEMBER`) and `delivery_settings`. The existing providers' computed `type`,
+  `status` and `id` inside the blocks are gone: computed values inside set
+  elements change the elements' identity and produce perpetual diffs.
+- **Group identity:** a `group_id` written as an email that doesn't resolve at
+  plan time, while the group in state still exists, is treated as a rename in
+  the same apply and confirmed at apply, so renaming a group never replaces
+  its memberships. The same applies to `role_assignment.assigned_to`.
 - **Fixes:**
-  - A 409 on a retried insert is reconciled by reading the member
-    ([HC #307][hc307]).
+  - A 409 on a retried insert is reconciled by reading the member, and
+    adopted only if it matches what was sent ([HC #307][hc307]).
+  - Members are matched by ID, so an alias or a user's old address doesn't
+    flap; `group_members` keeps the address it was given in private state.
   - A list read right after inserts is polled until it matches the
     configuration ([SamuZad #40][sz40]).
-  - `delivery_settings`, which the list call doesn't return, is read per
-    member only when configured.
+  - `delivery_settings`, which the list call doesn't return, is sent when
+    configured and not checked for drift in `group_members`;
+    `group_member` reads it per member.
 
 #### 4.10.4 Chrome policy
 

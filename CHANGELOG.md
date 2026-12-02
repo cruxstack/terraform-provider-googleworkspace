@@ -24,6 +24,10 @@ and this project adheres to
   `googleworkspace_groups`, `googleworkspace_domain`,
   `googleworkspace_privileges`, `googleworkspace_roles` and
   `googleworkspace_role_assignments`.
+- Resources: `googleworkspace_role` (privileges checked at plan time),
+  `googleworkspace_role_assignment` (assignees by email or ID),
+  `googleworkspace_group_member` and the authoritative
+  `googleworkspace_group_members`.
 - Plan-time OAuth scope checks, and errors that name the missing scope, the
   disabled API and its project, or the missing Admin console privilege.
 - Read-after-write consistency handling, retries bounded by resource timeouts,

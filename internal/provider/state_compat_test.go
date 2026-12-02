@@ -40,6 +40,14 @@ var foreignState = map[string]string{
 		"who_can_moderate_members":"OWNERS_AND_MANAGERS","who_can_moderate_content":"OWNERS_AND_MANAGERS","who_can_assist_content":"NONE",
 		"custom_roles_enabled_for_settings_to_be_merged":false,"enable_collaborative_inbox":false,
 		"who_can_discover_group":"ALL_IN_DOMAIN_CAN_DISCOVER","etag":"\"e6\"","timeouts":null}`,
+	"googleworkspace_group_member": `{"id":"groups/01abc/members/1001","group_id":"01abc","email":"alice@example.com",
+		"role":"MEMBER","type":"USER","delivery_settings":"ALL_MAIL","status":"ACTIVE","member_id":"1001","etag":"\"e7\"","timeouts":null}`,
+	"googleworkspace_group_members": `{"id":"groups/01abc","group_id":"01abc","etag":"\"e8\"","members":[
+		{"email":"alice@example.com","role":"MEMBER","type":"USER","delivery_settings":"ALL_MAIL","status":"ACTIVE","id":"1001"}]}`,
+	"googleworkspace_role": `{"id":"5001","name":"Help desk","description":"","etag":"\"e9\"","is_system_role":false,
+		"is_super_admin_role":false,"privileges":[{"service_id":"00haapch16h1ysv","privilege_name":"GROUPS_RETRIEVE"}]}`,
+	"googleworkspace_role_assignment": `{"id":"9001","role_id":"5001","etag":"\"e10\"","assigned_to":"100000000000000000011",
+		"scope_type":"CUSTOMER","org_unit_id":""}`,
 }
 
 // TestForeignStateUpgrades checks that state from the SDKv2 providers loads
