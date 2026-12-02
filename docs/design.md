@@ -654,8 +654,8 @@ extras that let `tokeninfo` report the admin's address in error messages.
 ### 4.10 After v0.1
 
 These are designed now so v0.1 doesn't paint them into a corner. Roles, role
-assignments and group membership are implemented for the release after v0.1;
-Chrome policy is designed only. Where the implementation differs from the
+assignments, group membership and Chrome policy are implemented for releases
+after v0.1. Where the implementation differs from the
 first design, the text below says so.
 
 #### 4.10.1 `googleworkspace_role`
@@ -742,7 +742,8 @@ switch:
 Fixes for the problems in F14:
 
 - **Validation** runs at plan time against the live policy schema, with
-  correct handling of INT32, INT64-as-string and repeated fields.
+  correct handling of INT32, INT64-as-string, repeated and map fields. A
+  `null` value is rejected; an empty message is written `{}`.
 - **Read** uses `resolve` and keeps only values whose `sourceKey` equals the
   target, so inherited values aren't mistaken for local ones. Only configured
   keys are compared.
@@ -752,10 +753,25 @@ Fixes for the problems in F14:
   removed schemas.
 - **Writes are verified** by reading back, because `batchModify` can return 200
   without applying ([HC #474][hc474]).
-- **`chrome_policy_file`** takes the file's SHA-256 as an input
-  (`filesha256(...)`), so changed content re-uploads.
+- **Import** writes values the way `jsonencode` does, with INT64 values as
+  numbers, so a matching configuration plans no changes. Target key values
+  may contain `/`, as web app IDs do.
+- **`chrome_policy_file`** hashes the file at plan time (`file_hash`), so
+  changed content re-uploads; a file created in the same run is hashed at
+  apply.
 - **`chrome_policy_group_priority_ordering`** always sends the full set of
-  groups and imports with its target keys.
+  groups, which Google requires to include every group with any policy for
+  the app, and skips the call when the order already matches. Its ID and
+  import include the target keys. Groups may be written as emails or IDs;
+  private state maps each written form to its ID. Google can't clear an
+  ordering, so destroy only removes it from state.
+- **Keys removed from `schema_values`** stop being managed, following the
+  rule in 4.1; schemas removed from `policies` revert (org units) or are
+  deleted (groups).
+- **`additional_target_keys`** form one target, as the API defines it, and
+  keep their written order. The existing provider made each entry a separate
+  target.
+- **Writes** are spaced two seconds apart, under Google's 30 a minute.
 - **Needs:** `chrome.management.policy`, the Chrome Policy API enabled, and a
   client-side limit of 30 writes a minute ([Chrome Policy quotas][cp-quotas]).
 

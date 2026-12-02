@@ -28,6 +28,10 @@ and this project adheres to
   `googleworkspace_role_assignment` (assignees by email or ID),
   `googleworkspace_group_member` and the authoritative
   `googleworkspace_group_members`.
+- Chrome policy resources: `googleworkspace_chrome_policy`,
+  `googleworkspace_chrome_group_policy`, `googleworkspace_chrome_policy_file`
+  and `googleworkspace_chrome_policy_group_priority_ordering`, with values
+  validated against Google's policy schemas at plan time.
 - Plan-time OAuth scope checks, and errors that name the missing scope, the
   disabled API and its project, or the missing Admin console privilege.
 - Read-after-write consistency handling, retries bounded by resource timeouts,

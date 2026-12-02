@@ -14,6 +14,7 @@ import (
 
 	"golang.org/x/oauth2"
 	admin "google.golang.org/api/admin/directory/v1"
+	"google.golang.org/api/chromepolicy/v1"
 	"google.golang.org/api/cloudidentity/v1"
 	"google.golang.org/api/groupssettings/v1"
 	"google.golang.org/api/option"
@@ -27,6 +28,7 @@ type Client struct {
 	Directory      *admin.Service
 	GroupsSettings *groupssettings.Service
 	CloudIdentity  *cloudidentity.Service
+	ChromePolicy   *chromepolicy.Service
 
 	// CustomerID is the configured customer, my_customer by default.
 	CustomerID string
@@ -47,6 +49,7 @@ type Client struct {
 	pollBackoff    Backoff
 	convergeWindow time.Duration
 	ouWrites       *spacer
+	chromeWrites   *spacer
 
 	memo sync.Map
 
@@ -58,12 +61,13 @@ type Client struct {
 }
 
 type settings struct {
-	endpoint        string
-	backoff         Backoff
-	pollBackoff     Backoff
-	notFoundRecheck time.Duration
-	ouWriteInterval time.Duration
-	convergeWindow  time.Duration
+	endpoint            string
+	backoff             Backoff
+	pollBackoff         Backoff
+	notFoundRecheck     time.Duration
+	ouWriteInterval     time.Duration
+	chromeWriteInterval time.Duration
+	convergeWindow      time.Duration
 }
 
 // Option changes how New builds the client.
@@ -83,6 +87,7 @@ func WithFastTiming() Option {
 		s.pollBackoff = Backoff{Base: time.Millisecond, Max: 20 * time.Millisecond}
 		s.notFoundRecheck = time.Millisecond
 		s.ouWriteInterval = time.Millisecond
+		s.chromeWriteInterval = time.Millisecond
 		s.convergeWindow = 300 * time.Millisecond
 	}
 }
@@ -90,11 +95,12 @@ func WithFastTiming() Option {
 // New builds a client from cfg.
 func New(ctx context.Context, cfg Config, opts ...Option) (*Client, error) {
 	s := settings{
-		backoff:         DefaultBackoff,
-		pollBackoff:     Backoff{Base: 500 * time.Millisecond, Max: 10 * time.Second},
-		notFoundRecheck: 2 * time.Second,
-		ouWriteInterval: time.Second,
-		convergeWindow:  DefaultConvergeWindow,
+		backoff:             DefaultBackoff,
+		pollBackoff:         Backoff{Base: 500 * time.Millisecond, Max: 10 * time.Second},
+		notFoundRecheck:     2 * time.Second,
+		ouWriteInterval:     time.Second,
+		chromeWriteInterval: 2 * time.Second,
+		convergeWindow:      DefaultConvergeWindow,
 	}
 	for _, o := range opts {
 		o(&s)
@@ -114,11 +120,13 @@ func New(ctx context.Context, cfg Config, opts ...Option) (*Client, error) {
 	dirOpts := []option.ClientOption{option.WithHTTPClient(hc)}
 	gsOpts := []option.ClientOption{option.WithHTTPClient(hc)}
 	ciOpts := []option.ClientOption{option.WithHTTPClient(hc)}
+	cpOpts := []option.ClientOption{option.WithHTTPClient(hc)}
 	tokenInfoURL := defaultTokenInfoURL
 	if s.endpoint != "" {
 		dirOpts = append(dirOpts, option.WithEndpoint(s.endpoint+"/"))
 		gsOpts = append(gsOpts, option.WithEndpoint(s.endpoint+"/groups/v1/groups/"))
 		ciOpts = append(ciOpts, option.WithEndpoint(s.endpoint+"/"))
+		cpOpts = append(cpOpts, option.WithEndpoint(s.endpoint+"/"))
 		tokenInfoURL = s.endpoint + "/tokeninfo"
 	}
 
@@ -134,7 +142,12 @@ func New(ctx context.Context, cfg Config, opts ...Option) (*Client, error) {
 	if err != nil {
 		return nil, err
 	}
+	cp, err := chromepolicy.NewService(ctx, cpOpts...)
+	if err != nil {
+		return nil, err
+	}
 	if cfg.UserAgent != "" {
+		cp.UserAgent = cfg.UserAgent
 		dir.UserAgent = cfg.UserAgent
 		gs.UserAgent = cfg.UserAgent
 		ci.UserAgent = cfg.UserAgent
@@ -148,6 +161,7 @@ func New(ctx context.Context, cfg Config, opts ...Option) (*Client, error) {
 		Directory:       dir,
 		GroupsSettings:  gs,
 		CloudIdentity:   ci,
+		ChromePolicy:    cp,
 		CustomerID:      customer,
 		Mode:            cred.mode,
 		Subject:         cred.subject,
@@ -160,7 +174,14 @@ func New(ctx context.Context, cfg Config, opts ...Option) (*Client, error) {
 		pollBackoff:     s.pollBackoff,
 		convergeWindow:  s.convergeWindow,
 		ouWrites:        &spacer{interval: s.ouWriteInterval},
+		chromeWrites:    &spacer{interval: s.chromeWriteInterval},
 	}, nil
+}
+
+// WaitChromeWrite blocks until a Chrome Policy write is allowed. Google
+// allows 30 writes a minute per customer.
+func (c *Client) WaitChromeWrite(ctx context.Context) error {
+	return c.chromeWrites.wait(ctx)
 }
 
 // WaitOrgUnitWrite blocks until an org unit write is allowed. Google allows

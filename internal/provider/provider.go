@@ -205,6 +205,10 @@ func (p *Provider) Resources(context.Context) []func() resource.Resource {
 		NewGroupMembersResource,
 		NewRoleResource,
 		NewRoleAssignmentResource,
+		NewChromePolicyResource,
+		NewChromeGroupPolicyResource,
+		NewChromePolicyFileResource,
+		NewChromePriorityOrderingResource,
 	}
 }
 
