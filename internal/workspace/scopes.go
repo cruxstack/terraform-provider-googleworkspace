@@ -19,6 +19,10 @@ const (
 	ScopeUserSchemaReadonly          = scopePrefix + "admin.directory.userschema.readonly"
 	ScopeGroup                       = scopePrefix + "admin.directory.group"
 	ScopeGroupReadonly               = scopePrefix + "admin.directory.group.readonly"
+	ScopeGroupMember                 = scopePrefix + "admin.directory.group.member"
+	ScopeGroupMemberReadonly         = scopePrefix + "admin.directory.group.member.readonly"
+	ScopeUser                        = scopePrefix + "admin.directory.user"
+	ScopeUserReadonly                = scopePrefix + "admin.directory.user.readonly"
 	ScopeRoleManagement              = scopePrefix + "admin.directory.rolemanagement"
 	ScopeRoleManagementReadonly      = scopePrefix + "admin.directory.rolemanagement.readonly"
 	ScopeGroupsSettings              = scopePrefix + "apps.groups.settings"
@@ -105,6 +109,8 @@ const (
 	privRolesRead      = "Admin roles: Read"
 	privCustomerRead   = "any admin role"
 	privGroupsSettings = "Groups: Read and Update"
+	privRolesWrite     = "Admin roles: Create, Update and Delete (most changes need a Super Admin)"
+	privUsersRead      = "Users: Read"
 )
 
 // Operations, with scopes taken from Google's discovery documents.
@@ -145,6 +151,22 @@ var (
 	OpCIGroupGet    = Op{"cloudidentity.groups.get", APICloudIdentity, "read a group's security label", []string{ScopeCloudIdentityGroupsReadonly, ScopeCloudIdentityGroups, ScopeCloudPlatform}, privGroupsRead}
 	OpCIGroupPatch  = Op{"cloudidentity.groups.patch", APICloudIdentity, "add a group's security label", []string{ScopeCloudIdentityGroups, ScopeCloudPlatform}, privSecurityLabel}
 
+	OpRoleGet              = Op{"roles.get", APIDirectory, "read an admin role", []string{ScopeRoleManagementReadonly, ScopeRoleManagement}, privRolesRead}
+	OpRoleInsert           = Op{"roles.insert", APIDirectory, "create an admin role", []string{ScopeRoleManagement}, privRolesWrite}
+	OpRolePatch            = Op{"roles.patch", APIDirectory, "update an admin role", []string{ScopeRoleManagement}, privRolesWrite}
+	OpRoleDelete           = Op{"roles.delete", APIDirectory, "delete an admin role", []string{ScopeRoleManagement}, privRolesWrite}
+	OpRoleAssignmentGet    = Op{"roleAssignments.get", APIDirectory, "read an admin role assignment", []string{ScopeRoleManagementReadonly, ScopeRoleManagement}, privRolesRead}
+	OpRoleAssignmentInsert = Op{"roleAssignments.insert", APIDirectory, "assign an admin role", []string{ScopeRoleManagement}, privRolesWrite}
+	OpRoleAssignmentDelete = Op{"roleAssignments.delete", APIDirectory, "remove an admin role assignment", []string{ScopeRoleManagement}, privRolesWrite}
+
+	OpMemberGet    = Op{"members.get", APIDirectory, "read a group member", []string{ScopeGroupMemberReadonly, ScopeGroupMember, ScopeGroupReadonly, ScopeGroup}, privGroupsRead}
+	OpMemberList   = Op{"members.list", APIDirectory, "list group members", []string{ScopeGroupMemberReadonly, ScopeGroupMember, ScopeGroupReadonly, ScopeGroup}, privGroupsRead}
+	OpMemberInsert = Op{"members.insert", APIDirectory, "add a group member", []string{ScopeGroupMember, ScopeGroup}, privGroupsWrite}
+	OpMemberPatch  = Op{"members.patch", APIDirectory, "update a group member", []string{ScopeGroupMember, ScopeGroup}, privGroupsWrite}
+	OpMemberDelete = Op{"members.delete", APIDirectory, "remove a group member", []string{ScopeGroupMember, ScopeGroup}, privGroupsWrite}
+
+	OpUserGet = Op{"users.get", APIDirectory, "look up a user", []string{ScopeUserReadonly, ScopeUser}, privUsersRead}
+
 	OpPrivilegeList      = Op{"privileges.list", APIDirectory, "list admin privileges", []string{ScopeRoleManagementReadonly, ScopeRoleManagement}, privRolesRead}
 	OpRoleList           = Op{"roles.list", APIDirectory, "list admin roles", []string{ScopeRoleManagementReadonly, ScopeRoleManagement}, privRolesRead}
 	OpRoleAssignmentList = Op{"roleAssignments.list", APIDirectory, "list admin role assignments", []string{ScopeRoleManagementReadonly, ScopeRoleManagement}, privRolesRead}
@@ -162,5 +184,9 @@ func AllOps() []Op {
 		OpGroupSettingsGet, OpGroupSettingsPatch,
 		OpCIGroupLookup, OpCIGroupGet, OpCIGroupPatch,
 		OpPrivilegeList, OpRoleList, OpRoleAssignmentList,
+		OpRoleGet, OpRoleInsert, OpRolePatch, OpRoleDelete,
+		OpRoleAssignmentGet, OpRoleAssignmentInsert, OpRoleAssignmentDelete,
+		OpMemberGet, OpMemberList, OpMemberInsert, OpMemberPatch, OpMemberDelete,
+		OpUserGet,
 	}
 }

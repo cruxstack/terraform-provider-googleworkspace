@@ -230,3 +230,46 @@ func hasSecurityLabelAfterWrite(ctx context.Context, c *workspace.Client, email 
 	}, workspace.WriteLag())
 	return labelled, err
 }
+
+// sameGroupAtPlan decides at plan time whether a group written as want (an
+// email or ID) is the group stateID already in state. A reference to a group
+// renamed in the same apply doesn't resolve yet: when want is unknown to
+// Google but the state's group still exists, it's treated as the same group
+// and checked again at apply. Lookup errors other than 404 are returned.
+func sameGroupAtPlan(ctx context.Context, c *workspace.Client, want, stateKey, stateID string) (bool, error) {
+	if strings.EqualFold(want, stateKey) || want == stateID {
+		return true, nil
+	}
+	if c == nil {
+		return false, nil
+	}
+	g, err := getGroup(ctx, c, want)
+	switch {
+	case err == nil:
+		return g.Id == stateID, nil
+	case !workspace.IsNotFound(err):
+		return false, err
+	}
+	if _, serr := getGroup(ctx, c, stateID); serr == nil {
+		return true, nil // probably renamed in this apply; checked again at apply
+	} else if !workspace.IsNotFound(serr) {
+		return false, serr
+	}
+	return false, nil
+}
+
+// confirmSameGroup is the apply-time half of sameGroupAtPlan.
+func confirmSameGroup(ctx context.Context, c *workspace.Client, want, stateID string) error {
+	if want == stateID {
+		return nil
+	}
+	g, err := getGroupAfterWrite(ctx, c, want)
+	if err != nil {
+		return err
+	}
+	if g.Id != stateID {
+		return &workspace.Error{Op: workspace.OpGroupGet, Kind: workspace.KindInvalid,
+			Message: want + " is a different group from the one in the state; run plan again, which replaces the resource."}
+	}
+	return nil
+}

@@ -213,6 +213,7 @@ func (s *Server) deleteGroup(w http.ResponseWriter, r *http.Request) *apiError {
 		return notFound("Group")
 	}
 	delete(s.groups, g.Id)
+	delete(s.members, g.Id)
 	delete(s.groupSettings, g.Id)
 	delete(s.groupLabels, g.Id)
 	w.WriteHeader(http.StatusNoContent)
@@ -448,8 +449,6 @@ func (s *Server) seedRoles() {
 	}
 }
 
-var userIDs = map[string]string{AdminEmail: "100000000000000000001"}
-
 func (s *Server) listPrivileges(w http.ResponseWriter, r *http.Request) *apiError {
 	if e := s.checkCustomer(r); e != nil {
 		return e
@@ -475,7 +474,7 @@ func (s *Server) listRoleAssignments(w http.ResponseWriter, r *http.Request) *ap
 	q := r.URL.Query()
 	page, next := paginate(s.roleAssignments, q.Get("pageToken"), "2", 200)
 	user := q.Get("userKey")
-	if id, ok := userIDs[strings.ToLower(user)]; ok {
+	if id, ok := users[strings.ToLower(user)]; ok {
 		user = id
 	}
 	var out []*admin.RoleAssignment

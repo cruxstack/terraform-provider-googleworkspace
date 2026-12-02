@@ -48,6 +48,8 @@ type Client struct {
 	convergeWindow time.Duration
 	ouWrites       *spacer
 
+	memo sync.Map
+
 	tiMu  sync.Mutex
 	ti    *TokenInfo
 	tiErr error
@@ -184,4 +186,23 @@ func (s *spacer) wait(ctx context.Context) error {
 	s.next = at.Add(s.interval)
 	s.mu.Unlock()
 	return sleep(ctx, time.Until(at))
+}
+
+type memoEntry struct {
+	once sync.Once
+	v    any
+	err  error
+}
+
+// Memo runs fn once per key for the client's lifetime and caches the result,
+// for reference data such as the privilege list.
+func (c *Client) Memo(key string, fn func() (any, error)) (any, error) {
+	e, _ := c.memo.LoadOrStore(key, &memoEntry{})
+	m := e.(*memoEntry)
+	m.once.Do(func() { m.v, m.err = fn() })
+	if m.err != nil {
+		// Don't keep a failure for the rest of the run.
+		c.memo.CompareAndDelete(key, e)
+	}
+	return m.v, m.err
 }

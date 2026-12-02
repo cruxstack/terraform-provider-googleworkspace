@@ -201,6 +201,10 @@ func (p *Provider) Resources(context.Context) []func() resource.Resource {
 		NewSchemaResource,
 		NewGroupResource,
 		NewGroupSettingsResource,
+		NewGroupMemberResource,
+		NewGroupMembersResource,
+		NewRoleResource,
+		NewRoleAssignmentResource,
 	}
 }
 

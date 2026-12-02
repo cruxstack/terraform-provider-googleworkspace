@@ -89,6 +89,7 @@ type Server struct {
 	groups          map[string]*admin.Group
 	groupSettings   map[string]*groupssettings.Groups
 	groupLabels     map[string]map[string]string
+	members         map[string][]*admin.Member
 	privileges      []*admin.Privilege
 	roles           []*admin.Role
 	roleAssignments []*admin.RoleAssignment
@@ -384,6 +385,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 	mux.HandleFunc("PATCH /v1/groups/{id}", s.handle(workspace.OpCIGroupPatch, s.patchCIGroup))
 
 	mux.HandleFunc("POST /tokeninfo", s.tokenInfo)
+	s.memberRoutes(mux)
 }
 
 func (s *Server) checkCustomer(r *http.Request) *apiError {
