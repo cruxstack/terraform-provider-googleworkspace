@@ -90,6 +90,7 @@ type Server struct {
 	groupSettings   map[string]*groupssettings.Groups
 	groupLabels     map[string]map[string]string
 	members         map[string][]*admin.Member
+	chrome          *chromeState
 	privileges      []*admin.Privilege
 	roles           []*admin.Role
 	roleAssignments []*admin.RoleAssignment
@@ -144,6 +145,7 @@ func New() *Server {
 		calls:         map[string]int{},
 		stale:         map[string]*staleRead{},
 		pendingAlias:  map[string]*staleRead{},
+		chrome:        newChromeState(),
 	}
 	s.AddToken(AdminToken, AdminEmail, allScopes()...)
 	s.orgUnits["root"] = &admin.OrgUnit{Kind: "admin#directory#orgUnit", OrgUnitId: "id:root", Name: "Example Org", OrgUnitPath: "/"}
@@ -386,6 +388,7 @@ func (s *Server) routes(mux *http.ServeMux) {
 
 	mux.HandleFunc("POST /tokeninfo", s.tokenInfo)
 	s.memberRoutes(mux)
+	s.chromeRoutes(mux)
 }
 
 func (s *Server) checkCustomer(r *http.Request) *apiError {

@@ -29,6 +29,8 @@ const (
 	ScopeCloudIdentityGroups         = scopePrefix + "cloud-identity.groups"
 	ScopeCloudIdentityGroupsReadonly = scopePrefix + "cloud-identity.groups.readonly"
 	ScopeCloudPlatform               = scopePrefix + "cloud-platform"
+	ScopeChromePolicy                = scopePrefix + "chrome.management.policy"
+	ScopeChromePolicyReadonly        = scopePrefix + "chrome.management.policy.readonly"
 )
 
 // DefaultScopes are requested for tokens the provider mints. They cover the
@@ -48,6 +50,7 @@ const (
 	APIDirectory API = iota
 	APIGroupsSettings
 	APICloudIdentity
+	APIChromePolicy
 )
 
 // Title is the API's display name in the Google Cloud console.
@@ -57,6 +60,8 @@ func (a API) Title() string {
 		return "Groups Settings API"
 	case APICloudIdentity:
 		return "Cloud Identity API"
+	case APIChromePolicy:
+		return "Chrome Policy API"
 	default:
 		return "Admin SDK API"
 	}
@@ -69,6 +74,8 @@ func (a API) Service() string {
 		return "groupssettings.googleapis.com"
 	case APICloudIdentity:
 		return "cloudidentity.googleapis.com"
+	case APIChromePolicy:
+		return "chromepolicy.googleapis.com"
 	default:
 		return "admin.googleapis.com"
 	}
@@ -111,6 +118,8 @@ const (
 	privGroupsSettings = "Groups: Read and Update"
 	privRolesWrite     = "Admin roles: Create, Update and Delete (most changes need a Super Admin)"
 	privUsersRead      = "Users: Read"
+	privChromeRead     = "Chrome Management: Settings (read)"
+	privChromeWrite    = "Chrome Management: Settings (manage user and device settings)"
 )
 
 // Operations, with scopes taken from Google's discovery documents.
@@ -165,6 +174,16 @@ var (
 	OpMemberPatch  = Op{"members.patch", APIDirectory, "update a group member", []string{ScopeGroupMember, ScopeGroup}, privGroupsWrite}
 	OpMemberDelete = Op{"members.delete", APIDirectory, "remove a group member", []string{ScopeGroupMember, ScopeGroup}, privGroupsWrite}
 
+	OpChromeSchemaGet      = Op{"chromepolicy.policySchemas.get", APIChromePolicy, "read a Chrome policy schema", []string{ScopeChromePolicyReadonly, ScopeChromePolicy}, privChromeRead}
+	OpChromeResolve        = Op{"chromepolicy.policies.resolve", APIChromePolicy, "read Chrome policies", []string{ScopeChromePolicyReadonly, ScopeChromePolicy}, privChromeRead}
+	OpChromeOUModify       = Op{"chromepolicy.policies.orgunits.batchModify", APIChromePolicy, "set Chrome policies on an org unit", []string{ScopeChromePolicy}, privChromeWrite}
+	OpChromeOUInherit      = Op{"chromepolicy.policies.orgunits.batchInherit", APIChromePolicy, "reset Chrome policies on an org unit", []string{ScopeChromePolicy}, privChromeWrite}
+	OpChromeGroupModify    = Op{"chromepolicy.policies.groups.batchModify", APIChromePolicy, "set Chrome policies on a group", []string{ScopeChromePolicy}, privChromeWrite}
+	OpChromeGroupDelete    = Op{"chromepolicy.policies.groups.batchDelete", APIChromePolicy, "remove Chrome policies from a group", []string{ScopeChromePolicy}, privChromeWrite}
+	OpChromeListPriority   = Op{"chromepolicy.policies.groups.listGroupPriorityOrdering", APIChromePolicy, "read a Chrome group priority ordering", []string{ScopeChromePolicyReadonly, ScopeChromePolicy}, privChromeRead}
+	OpChromeUpdatePriority = Op{"chromepolicy.policies.groups.updateGroupPriorityOrdering", APIChromePolicy, "set a Chrome group priority ordering", []string{ScopeChromePolicy}, privChromeWrite}
+	OpChromeUploadFile     = Op{"chromepolicy.media.upload", APIChromePolicy, "upload a Chrome policy file", []string{ScopeChromePolicy}, privChromeWrite}
+
 	OpUserGet = Op{"users.get", APIDirectory, "look up a user", []string{ScopeUserReadonly, ScopeUser}, privUsersRead}
 
 	OpPrivilegeList      = Op{"privileges.list", APIDirectory, "list admin privileges", []string{ScopeRoleManagementReadonly, ScopeRoleManagement}, privRolesRead}
@@ -188,5 +207,7 @@ func AllOps() []Op {
 		OpRoleAssignmentGet, OpRoleAssignmentInsert, OpRoleAssignmentDelete,
 		OpMemberGet, OpMemberList, OpMemberInsert, OpMemberPatch, OpMemberDelete,
 		OpUserGet,
+		OpChromeSchemaGet, OpChromeResolve, OpChromeOUModify, OpChromeOUInherit, OpChromeGroupModify, OpChromeGroupDelete,
+		OpChromeListPriority, OpChromeUpdatePriority, OpChromeUploadFile,
 	}
 }
