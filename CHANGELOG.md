@@ -8,6 +8,8 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Fixed
 
 - `googleworkspace_group_settings`: the read-only
@@ -53,5 +55,6 @@ and this project adheres to
   against the built-in fake of the Google APIs on Terraform and OpenTofu. The
   behaviours to confirm live are listed in `docs/design.md`, section 10.5.
 
-[unreleased]: https://github.com/cruxstack/terraform-provider-googleworkspace/compare/v0.1.0...HEAD
+[unreleased]: https://github.com/cruxstack/terraform-provider-googleworkspace/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/cruxstack/terraform-provider-googleworkspace/releases/tag/v0.1.1
 [0.1.0]: https://github.com/cruxstack/terraform-provider-googleworkspace/releases/tag/v0.1.0
