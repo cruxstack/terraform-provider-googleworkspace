@@ -39,7 +39,7 @@ testacc:
 	TF_ACC=1 go test -cover -timeout 30m ./...
 
 # acceptance tests against a live test tenant. needs the GOOGLEWORKSPACE_ACC_*
-# variables and credentials described in CONTRIBUTING.md.
+# variables and credentials described in README.md.
 .PHONY: testacc-live
 testacc-live:
 	@test -n "$$GOOGLEWORKSPACE_ACC_CUSTOMER_ID" || (echo "GOOGLEWORKSPACE_ACC_CUSTOMER_ID is not set" && exit 1)

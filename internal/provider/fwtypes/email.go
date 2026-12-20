@@ -1,5 +1,5 @@
-// Copyright (c) Cruxstack
-// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) CruxStack
+// SPDX-License-Identifier: Apache-2.0
 
 // Package fwtypes holds custom framework types whose semantic equality
 // matches how Google compares values.

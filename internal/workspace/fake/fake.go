@@ -1,5 +1,5 @@
-// Copyright (c) Cruxstack
-// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) CruxStack
+// SPDX-License-Identifier: Apache-2.0
 
 // Package fake is an in-memory fake of the Google Workspace APIs the provider
 // calls: Directory, Groups Settings, Cloud Identity groups and tokeninfo. It
