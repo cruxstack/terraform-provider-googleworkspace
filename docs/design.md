@@ -6,7 +6,7 @@
 | Date    | 2026-12-01                                                  |
 | Address | `cruxstack/googleworkspace` (Terraform and OpenTofu)        |
 | Stack   | Go, `terraform-plugin-framework` (protocol 6), Google's Go clients |
-| License | MPL-2.0                                                     |
+| License | Apache-2.0                                                  |
 
 This document is the design for a new Google Workspace provider, written
 before any code. Section 11 records the decisions made in review.
@@ -1056,7 +1056,7 @@ docs/                            generated docs, plus docs/design.md
 .github/workflows/acceptance.yml live acceptance, manual dispatch, protected environment
 .github/workflows/release.yml    GoReleaser on v* tags
 Makefile .golangci.yml .goreleaser.yml terraform-registry-manifest.json
-README.md CONTRIBUTING.md SECURITY.md PUBLISHING.md CHANGELOG.md LICENSE (MPL-2.0)
+README.md LICENSE (Apache-2.0)
 ```
 
 - **Dependencies:** `terraform-plugin-framework` 1.19.x, `terraform-plugin-go`

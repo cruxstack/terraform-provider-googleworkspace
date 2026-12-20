@@ -1,5 +1,5 @@
-// Copyright (c) Cruxstack
-// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) CruxStack
+// SPDX-License-Identifier: Apache-2.0
 
 // Package workspace wraps Google's Directory, Groups Settings and Cloud
 // Identity clients with the provider's auth, retry and error handling.

@@ -2,41 +2,19 @@
 
 A Terraform and OpenTofu provider for the Google Workspace directory: org units,
 secondary domains, domain aliases, custom user schemas, groups and group
-settings, plus read-only data sources for auditing admin roles.
-
-Built on the Terraform Plugin Framework (protocol 6) and Google's official Go
-clients. Works with Terraform and OpenTofu 1.11 and later.
+settings. Read-only data sources cover admin roles for audits.
 
 ## Features
 
-- **Omitted means unmanaged.** Optional attributes have no provider defaults.
-  Leave one out and Google's value stays; adopting existing groups and settings
-  changes only what the configuration states.
-- **Works with an admin's own token.** A Workspace admin's short-lived OAuth
-  access token is enough: no service account, no domain-wide delegation.
-  Application Default Credentials, service-account impersonation and
-  domain-wide delegation are supported as separate modes.
-- **Human-friendly imports.** Groups by email or alias, org units by path,
-  schemas by name, domains by name, in `import` blocks or on the command line.
-- **No perpetual diffs.** Emails compare without case, org unit paths are
-  normalised, aliases are a set, and schema fields are matched by name.
-- **Plan-time checks.** Missing OAuth scopes, forbidden schema changes, a
-  security label that can't be removed and invalid group setting combinations
-  fail the plan, not the apply.
-- **Errors that say what to do.** A 403 names the missing scope, the API to
-  enable and its project, or the Admin console privilege the caller lacks.
-- **Eventual consistency handled.** Writes are followed by reads until Google
-  reflects them; a slow read after a successful create warns instead of
-  tainting the resource.
-
-| Resource | Data source |
-| --- | --- |
-| `googleworkspace_org_unit` | `googleworkspace_customer` |
-| `googleworkspace_domain` | `googleworkspace_org_unit`, `googleworkspace_org_units` |
-| `googleworkspace_domain_alias` | `googleworkspace_group`, `googleworkspace_groups` |
-| `googleworkspace_schema` | `googleworkspace_domain` |
-| `googleworkspace_group` | `googleworkspace_privileges`, `googleworkspace_roles` |
-| `googleworkspace_group_settings` | `googleworkspace_role_assignments` |
+- Works with an admin's own OAuth token; service accounts are optional
+- Omitted attributes stay unmanaged, so adopting groups changes only what you
+  set
+- Imports groups by email or alias, org units by path, schemas and domains by
+  name
+- No perpetual diffs from email case, org unit paths or schema field order
+- Missing OAuth scopes and invalid settings fail the plan, not the apply
+- Errors name the missing scope, API or Admin console privilege
+- Waits out Google's eventual consistency instead of tainting resources
 
 ## Install
 
@@ -57,6 +35,8 @@ provider "googleworkspace" {
 ```
 
 `customer_id` defaults to `my_customer`, the caller's own customer.
+
+Works with Terraform and OpenTofu 1.11 and later.
 
 ## Quickstart
 
@@ -89,19 +69,68 @@ resource "googleworkspace_group" "existing" {
 
 ## Documentation
 
-- Provider and authentication: [docs/index.md](docs/index.md)
-- Resources and data sources: [docs/resources](docs/resources),
-  [docs/data-sources](docs/data-sources)
-- Moving from the SDKv2 `googleworkspace` providers:
-  [docs/guides/migrating.md](docs/guides/migrating.md)
-- Design and rationale: [docs/design.md](docs/design.md)
+The [registry docs](https://registry.terraform.io/providers/cruxstack/googleworkspace/latest/docs) cover authentication and
+every resource and data source:
+
+| Resource | Data source |
+| --- | --- |
+| `googleworkspace_org_unit` | `googleworkspace_customer` |
+| `googleworkspace_domain` | `googleworkspace_org_unit`, `googleworkspace_org_units` |
+| `googleworkspace_domain_alias` | `googleworkspace_group`, `googleworkspace_groups` |
+| `googleworkspace_schema` | `googleworkspace_domain` |
+| `googleworkspace_group` | `googleworkspace_privileges`, `googleworkspace_roles` |
+| `googleworkspace_group_settings` | `googleworkspace_role_assignments` |
+
+Moving from the SDKv2 `googleworkspace` providers is covered in the
+[migration guide](https://registry.terraform.io/providers/cruxstack/googleworkspace/latest/docs/guides/migrating). The design
+and its rationale are in [docs/design.md](docs/design.md).
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The acceptance suite runs against a
-built-in fake of the Google APIs, so it needs no credentials; it can also run
-against a dedicated test tenant.
+Requires Go (version in `go.mod`), Terraform or OpenTofu for acceptance tests,
+and `golangci-lint` v2.
+
+```sh
+make build         # build the provider binary
+make fmt           # gofmt -s -w .
+make vet           # go vet ./...
+make lint          # golangci-lint run
+make test          # unit tests, with the race detector
+make testacc       # acceptance tests against the fake Google APIs
+make testacc-live  # acceptance tests against a live test tenant
+make docs          # regenerate docs/ with tfplugindocs
+```
+
+Acceptance tests run the real CLI against `internal/workspace/fake`, an
+in-memory fake of the Directory, Groups Settings and Cloud Identity APIs, so
+they need only `TF_ACC=1`. To run them with OpenTofu:
+
+```sh
+TF_ACC=1 TF_ACC_TERRAFORM_PATH=$(command -v tofu) \
+  TF_ACC_PROVIDER_HOST=registry.opentofu.org go test ./internal/provider/...
+```
+
+`make testacc-live` runs the same tests against a dedicated test tenant, never
+a production one. The suite refuses to start unless the credentials belong to
+that customer and the tenant has an org unit named `/tf-acc-guard`. Every
+object it creates is named `tf-acc-<random>`.
+
+| Variable | Value |
+| --- | --- |
+| `GOOGLEWORKSPACE_ACC_CUSTOMER_ID` | The test tenant's customer ID (`C...`). |
+| `GOOGLEWORKSPACE_ACC_ALLOW_TENANT` | The same customer ID, typed again on purpose. |
+| `GOOGLEWORKSPACE_ACC_DOMAIN` | A domain of the tenant; test groups are created in it. |
+| `GOOGLEWORKSPACE_ACC_DOMAIN_TESTS` | `1` to also add and remove test domains and domain aliases. |
+| Credentials | `GOOGLE_OAUTH_ACCESS_TOKEN`, or `GOOGLEWORKSPACE_CREDENTIALS` with `GOOGLEWORKSPACE_IMPERSONATED_USER_EMAIL`. |
+
+To try a local build:
+
+```sh
+go build -o terraform-provider-googleworkspace .
+sed "s#DEV_OVERRIDE_DIR#$PWD#" dev.tfrc > /tmp/googleworkspace-dev.tfrc
+export TF_CLI_CONFIG_FILE=/tmp/googleworkspace-dev.tfrc
+```
 
 ## License
 
-[MPL-2.0](LICENSE)
+Apache-2.0. See [LICENSE](LICENSE).
